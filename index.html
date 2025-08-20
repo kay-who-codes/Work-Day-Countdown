@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⏰ Work Day Countdown</title>
+    <style>
+        :root {
+            --primary-accent: #3b7eff;
+            --secondary-accent: #61ffdb;
+            --bg-color: #131313;
+            --text-color: #FFFFFF;
+            --text-secondary: #E0E0E0;
+            --animation-duration: 10s;
+            --progress-bg: rgba(255, 255, 255, 0.1);
+            --progress-fill: var(--primary-accent);
+            --lunch-color: #ffa500;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--primary-accent), var(--secondary-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .countdown-display {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 3rem 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .countdown-display:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .time-remaining {
+            font-size: clamp(2.5rem, 7vw, 5rem);
+            font-weight: 800;
+            color: var(--primary-accent);
+            margin-bottom: 1rem;
+            font-family: 'Courier New', monospace;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(59, 126, 255, 0.3);
+        }
+
+        .countdown-label {
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-weight: 300;
+        }
+
+        .work-status {
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            color: var(--secondary-accent);
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-section {
+            margin-top: 2rem;
+        }
+
+        .progress-label {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+            font-weight: 300;
+        }
+
+        .progress-container {
+            background: var(--progress-bg);
+            border-radius: 15px;
+            height: 30px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-accent), var(--secondary-accent));
+            border-radius: 15px;
+            transition: width 0.5s ease;
+            position: relative;
+            box-shadow: 0 2px 10px rgba(59, 126, 255, 0.3);
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        .lunch-indicator {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: var(--lunch-color);
+            opacity: 0.7;
+            border-radius: 3px;
+            transition: opacity 0.3s ease;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .progress-text {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .time-markers {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            opacity: 0.7;
+        }
+
+        .lunch-info {
+            font-size: 0.9rem;
+            color: var(--lunch-color);
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        .theme-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .theme-label {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .color-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .color-picker {
+            width: 60px;
+            height: 60px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-picker:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .animated-btn {
+            background: linear-gradient(45deg, var(--primary-accent), var(--secondary-accent));
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            min-width: 48px;
+            min-height: 48px;
+        }
+
+        .animated-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .animated-btn.active {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57, #ff9ff3);
+            background-size: 300% 300%;
+            animation: rainbow var(--animation-duration) ease-in-out infinite;
+        }
+
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-theme {
+            --primary-accent: hsl(var(--hue, 220), 70%, 60%);
+            --secondary-accent: hsl(calc(var(--hue, 220) + 60), 70%, 60%);
+            --progress-fill: hsl(var(--hue, 220), 70%, 60%);
+        }
+
+        .finished {
+            color: #4CAF50 !important;
+            text-shadow: 0 0 20px rgba(76, 175, 80, 0.3) !important;
+        }
+
+        .overtime {
+            color: #FF6B6B !important;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.3) !important;
+        }
+
+        .lunch-break {
+            color: var(--lunch-color) !important;
+            text-shadow: 0 0 20px rgba(255, 165, 0, 0.3) !important;
+        }
+
+        @media (max-width: 768px) {
+            .countdown-display {
+                padding: 2rem 1.5rem;
+                margin-bottom: 1.5rem;
+            }
+
+            .color-controls {
+                gap: 0.8rem;
+            }
+
+            .color-picker {
+                width: 50px;
+                height: 50px;
+            }
+
+            .theme-controls {
+                margin-top: 1.5rem;
+            }
+
+            .progress-text {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 15px;
+            }
+
+            .countdown-display {
+                padding: 1.5rem 1rem;
+            }
+
+            .time-remaining {
+                letter-spacing: 1px;
+            }
+
+            .header h1 {
+                letter-spacing: 1px;
+            }
+
+            .time-markers {
+                font-size: 0.8rem;
+            }
+        }
+
+        .time-remaining,
+        .work-status,
+        .header h1 {
+            transition: color 0.5s ease, text-shadow 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Work Day Countdown</h1>
+        </header>
+
+        <main class="countdown-display">
+            <div class="time-remaining" id="timeRemaining">--:--:--</div>
+            <div class="countdown-label" id="countdownLabel">Until End of Work Day</div>
+            <div class="work-status" id="workStatus">Loading...</div>
+            
+            <div class="progress-section">
+                <div class="progress-label">Work Day Progress (9 AM - 5 PM)</div>
+                <div class="progress-container">
+                    <div class="lunch-indicator" id="lunchIndicator"></div>
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+                <div class="progress-text">
+                    <span id="progressPercent">0%</span>
+                    <span id="progressTime">0h 0m completed</span>
+                </div>
+                <div class="time-markers">
+                    <span>9:00 AM</span>
+                    <span>12:45 PM</span>
+                    <span>1:15 PM</span>
+                    <span>5:00 PM</span>
+                </div>
+                <div class="lunch-info" id="lunchInfo">Lunch break: 12:45 PM - 1:15 PM</div>
+            </div>
+        </main>
+
+        <section class="theme-controls">
+            <div class="theme-label">Choose Your Theme</div>
+            <div class="color-controls">
+                <input type="color" class="color-picker" id="colorPicker" value="#3b7eff" title="Choose custom color">
+                <button class="animated-btn" id="animatedBtn" title="Animated rainbow theme">Animated</button>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        class WorkDayCountdown {
+            constructor() {
+                this.timeRemaining = document.getElementById('timeRemaining');
+                this.countdownLabel = document.getElementById('countdownLabel');
+                this.workStatus = document.getElementById('workStatus');
+                this.progressBar = document.getElementById('progressBar');
+                this.progressPercent = document.getElementById('progressPercent');
+                this.progressTime = document.getElementById('progressTime');
+                this.lunchIndicator = document.getElementById('lunchIndicator');
+                this.lunchInfo = document.getElementById('lunchInfo');
+                this.colorPicker = document.getElementById('colorPicker');
+                this.animatedBtn = document.getElementById('animatedBtn');
+                this.body = document.body;
+                
+                this.isAnimatedTheme = false;
+                this.animationFrame = null;
+                this.hue = 220;
+                
+                // Work day constants
+                this.workStartHour = 9;  // 9 AM
+                this.workEndHour = 17;   // 5 PM
+                this.lunchStartHour = 12;
+                this.lunchStartMinute = 45; // 12:45 PM
+                this.lunchEndHour = 13;
+                this.lunchEndMinute = 15;   // 1:15 PM
+                this.lunchDurationMinutes = 30;
+                this.totalWorkMinutes = (this.workEndHour - this.workStartHour) * 60 - this.lunchDurationMinutes; // 7.5 hours in minutes
+                
+                this.init();
+            }
+
+            init() {
+                this.setupLunchIndicator();
+                this.updateCountdown();
+                this.setupThemeControls();
+                
+                // Update countdown every second
+                setInterval(() => this.updateCountdown(), 1000);
+            }
+
+            setupLunchIndicator() {
+                // Calculate lunch break position on progress bar
+                const totalDayMinutes = (this.workEndHour - this.workStartHour) * 60; // 8 hours
+                const lunchStartMinutes = (this.lunchStartHour - this.workStartHour) * 60 + this.lunchStartMinute; // Minutes from 9 AM to 12:45 PM
+                
+                const lunchStartPercent = (lunchStartMinutes / totalDayMinutes) * 100;
+                const lunchWidthPercent = (this.lunchDurationMinutes / totalDayMinutes) * 100;
+                
+                this.lunchIndicator.style.left = `${lunchStartPercent}%`;
+                this.lunchIndicator.style.width = `${lunchWidthPercent}%`;
+            }
+
+            updateCountdown() {
+                const now = new Date();
+                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                
+                // Create time markers
+                const startOfWorkDay = new Date(today);
+                startOfWorkDay.setHours(this.workStartHour, 0, 0, 0);
+                
+                const endOfWorkDay = new Date(today);
+                endOfWorkDay.setHours(this.workEndHour, 0, 0, 0);
+                
+                const lunchStart = new Date(today);
+                lunchStart.setHours(this.lunchStartHour, this.lunchStartMinute, 0, 0);
+                
+                const lunchEnd = new Date(today);
+                lunchEnd.setHours(this.lunchEndHour, this.lunchEndMinute, 0, 0);
+                
+                if (now < startOfWorkDay) {
+                    // Before work starts
+                    this.handlePreWork(startOfWorkDay - now);
+                    this.updateProgress(0);
+                } else if (now >= lunchStart && now <= lunchEnd) {
+                    // During lunch break
+                    this.handleLunchBreak(lunchEnd - now);
+                    this.calculateProgressWithLunch(now, startOfWorkDay, lunchStart);
+                } else if (now >= endOfWorkDay) {
+                    // After work ends
+                    this.handlePostWork(now - endOfWorkDay);
+                    this.updateProgress(100);
+                } else {
+                    // During work hours
+                    const timeDiff = endOfWorkDay - now;
+                    this.handleWorkHours(timeDiff);
+                    this.calculateProgressWithLunch(now, startOfWorkDay, lunchStart, lunchEnd);
+                }
+            }
+
+            handlePreWork(timeUntilStart) {
+                const { hours, minutes, seconds } = this.calculateTimeComponents(timeUntilStart);
+                this.timeRemaining.textContent = `${hours}:${minutes}:${seconds}`;
+                this.countdownLabel.textContent = 'Until Work Starts (9 AM)';
+                this.workStatus.textContent = 'Pre-Work';
+                this.timeRemaining.classList.remove('finished', 'overtime', 'lunch-break');
+            }
+
+            handleLunchBreak(timeUntilLunchEnd) {
+                const { hours, minutes, seconds } = this.calculateTimeComponents(timeUntilLunchEnd);
+                this.timeRemaining.textContent = `${hours}:${minutes}:${seconds}`;
+                this.countdownLabel.textContent = 'Lunch Break Remaining';
+                this.workStatus.textContent = 'Enjoy Your Lunch!';
+                this.timeRemaining.classList.remove('finished', 'overtime');
+                this.timeRemaining.classList.add('lunch-break');
+            }
+
+            handleWorkHours(timeRemaining) {
+                const { hours, minutes, seconds } = this.calculateTimeComponents(timeRemaining);
+                this.timeRemaining.textContent = `${hours}:${minutes}:${seconds}`;
+                this.countdownLabel.textContent = 'Until End of Work Day';
+                this.workStatus.textContent = 'Work In Progress';
+                this.timeRemaining.classList.remove('finished', 'overtime', 'lunch-break');
+            }
+
+            handlePostWork(overtimeMs) {
+                if (overtimeMs < 24 * 60 * 60 * 1000) { // Less than 24 hours
+                    const { hours, minutes, seconds } = this.calculateTimeComponents(overtimeMs);
+                    this.timeRemaining.textContent = `+${hours}:${minutes}:${seconds}`;
+                    this.countdownLabel.textContent = 'Overtime';
+                    this.workStatus.textContent = 'Work Day Complete';
+                    this.timeRemaining.classList.remove('finished', 'lunch-break');
+                    this.timeRemaining.classList.add('overtime');
+                } else {
+                    // Next day
+                    this.timeRemaining.textContent = '00:00:00';
+                    this.countdownLabel.textContent = 'Work Day Complete';
+                    this.workStatus.textContent = 'See You Tomorrow!';
+                    this.timeRemaining.classList.add('finished');
+                    this.timeRemaining.classList.remove('overtime', 'lunch-break');
+                }
+            }
+
+            calculateTimeComponents(ms) {
+                const totalSeconds = Math.abs(Math.floor(ms / 1000));
+                const hours = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+                const minutes = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+                const seconds = (totalSeconds % 60).toString().padStart(2, '0');
+                
+                return { hours, minutes, seconds };
+            }
+
+            calculateProgressWithLunch(now, startOfWorkDay, lunchStart, lunchEnd = null) {
+                let elapsedWorkMinutes = 0;
+                
+                if (now <= lunchStart) {
+                    // Before lunch
+                    const elapsedMs = now - startOfWorkDay;
+                    elapsedWorkMinutes = elapsedMs / (1000 * 60);
+                } else if (lunchEnd && now > lunchEnd) {
+                    // After lunch
+                    const preLunchMs = lunchStart - startOfWorkDay;
+                    const postLunchMs = now - lunchEnd;
+                    elapsedWorkMinutes = (preLunchMs + postLunchMs) / (1000 * 60);
+                } else {
+                    // During lunch (now >= lunchStart && now <= lunchEnd)
+                    const preLunchMs = lunchStart - startOfWorkDay;
+                    elapsedWorkMinutes = preLunchMs / (1000 * 60);
+                }
+                
+                const progressPercent = Math.min((elapsedWorkMinutes / this.totalWorkMinutes) * 100, 100);
+                this.updateProgress(progressPercent);
+            }
+
+            updateProgress(percent) {
+                this.progressBar.style.width = `${percent}%`;
+                this.progressPercent.textContent = `${Math.round(percent)}%`;
+                
+                const completedMinutes = (percent / 100) * this.totalWorkMinutes;
+                const completedHours = Math.floor(completedMinutes / 60);
+                const remainingMinutes = Math.floor(completedMinutes % 60);
+                
+                this.progressTime.textContent = `${completedHours}h ${remainingMinutes}m completed`;
+            }
+
+            setupThemeControls() {
+                // Color picker event
+                this.colorPicker.addEventListener('input', (e) => {
+                    this.setCustomColor(e.target.value);
+                    this.stopAnimatedTheme();
+                });
+
+                // Animated theme button
+                this.animatedBtn.addEventListener('click', () => {
+                    this.toggleAnimatedTheme();
+                });
+            }
+
+            setCustomColor(color) {
+                // Convert hex to HSL for secondary color calculation
+                const hsl = this.hexToHsl(color);
+                const secondaryHue = (hsl.h + 60) % 360;
+                
+                document.documentElement.style.setProperty('--primary-accent', color);
+                document.documentElement.style.setProperty('--secondary-accent', 
+                    `hsl(${secondaryHue}, ${hsl.s}%, ${hsl.l}%)`);
+                document.documentElement.style.setProperty('--progress-fill', color);
+                
+                this.body.classList.remove('animated-theme');
+            }
+
+            toggleAnimatedTheme() {
+                if (this.isAnimatedTheme) {
+                    this.stopAnimatedTheme();
+                } else {
+                    this.startAnimatedTheme();
+                }
+            }
+
+            startAnimatedTheme() {
+                this.isAnimatedTheme = true;
+                this.animatedBtn.classList.add('active');
+                this.animatedBtn.textContent = 'Stop Animation';
+                this.body.classList.add('animated-theme');
+                
+                this.animateColors();
+            }
+
+            stopAnimatedTheme() {
+                this.isAnimatedTheme = false;
+                this.animatedBtn.classList.remove('active');
+                this.animatedBtn.textContent = 'Animated';
+                this.body.classList.remove('animated-theme');
+                
+                if (this.animationFrame) {
+                    cancelAnimationFrame(this.animationFrame);
+                }
+            }
+
+            animateColors() {
+                if (!this.isAnimatedTheme) return;
+                
+                const animate = () => {
+                    this.hue = (this.hue + 0.5) % 360;
+                    document.documentElement.style.setProperty('--hue', this.hue);
+                    
+                    this.animationFrame = requestAnimationFrame(animate);
+                };
+                
+                animate();
+            }
+
+            hexToHsl(hex) {
+                const r = parseInt(hex.slice(1, 3), 16) / 255;
+                const g = parseInt(hex.slice(3, 5), 16) / 255;
+                const b = parseInt(hex.slice(5, 7), 16) / 255;
+
+                const max = Math.max(r, g, b);
+                const min = Math.min(r, g, b);
+                let h, s, l = (max + min) / 2;
+
+                if (max === min) {
+                    h = s = 0;
+                } else {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    switch (max) {
+                        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                        case g: h = (b - r) / d + 2; break;
+                        case b: h = (r - g) / d + 4; break;
+                    }
+                    h /= 6;
+                }
+
+                return {
+                    h: Math.round(h * 360),
+                    s: Math.round(s * 100),
+                    l: Math.round(l * 100)
+                };
+            }
+        }
+
+        // Initialize the application when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new WorkDayCountdown();
+        });
+    </script>
+</body>
+</html>
